@@ -1,1 +1,64 @@
-# Elan
+<div align="center">
+  <h1>Élan 20</h1>
+  <p><strong>Your academic progress, in one place.</strong></p>
+  <p>Independent student project · French University in Armenia (UFAR)</p>
+  <p>Հայերեն · English · Français · Русский</p>
+</div>
+
+> **Repository setup:** Documentation is available; application files and screenshots have not yet been uploaded.
+
+## About the project
+
+Élan 20 is a browser-based academic toolkit for UFAR students. It brings together course grades, ECTS-weighted averages, exam target planning and academic resources in a single interface. No installation or build step is required.
+
+## Features
+
+| Module | What it does |
+| --- | --- |
+| Dashboard | Overview of grades, credits and course progress |
+| Gradebook | Course assessments and credit-weighted averages across available study programs |
+| Exam planner | Calculates target exam scores using assessment weights |
+| Academic desk | Timetable index, study plans and local Moodle PDF import |
+| Personal account | Optional browser-local account and grade storage with recovery code |
+| Interface | Four languages, responsive layouts, light/dark theme and PWA installation support |
+
+## Screenshots
+
+Interface previews are prepared for upload alongside the application files.
+
+## Getting started
+
+1. Download or clone the repository.
+2. Open `index.html` in a modern browser, keeping `assets/` beside it.
+3. Choose a language and study program, then enter grades or plan exam targets.
+
+For a local HTTP preview, run `python -m http.server 8000` from the project directory and open `http://localhost:8000`. GitHub Pages can also serve the static files from the root of a published branch where repository visibility and plan permit it. The public Pages option is not link-only access.
+
+## Project structure
+
+```text
+index.html                 Main interface
+assets/
+  icons/                   Application icons
+  styles/elan.css          Visual design and responsive layout
+  scripts/                 Catalogs, gradebook, planner, accounts and navigation
+docs/
+  AI_USAGE.md              AI usage and project documentation
+  screenshots/             Interface previews
+app.webmanifest            PWA metadata
+service-worker.js          Offline assets
+```
+
+## Data and limitations
+
+- The optional accounts and grades are stored in the current browser; there is no server-side account system or cross-device sync.
+- The academic desk sign-in check is a UI feature, not a secure server-side access boundary.
+- Original Moodle PDFs are not bundled; a signed-in user can select their own local extracted folder.
+- Known study-plan discrepancies in Finance M1/M2 and Informatics M2 are documented in the project. Refer to official program regulations for official decisions.
+- This is an independent student project, not an official UFAR information system.
+
+## Team
+
+**Albert · Vahan · Aren · Sargis · Artem**
+
+AI usage and development notes are included in the prepared project package.
