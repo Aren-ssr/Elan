@@ -32,10 +32,12 @@ jobs:
           curl --fail --silent --show-error --retry 2 --max-time 30 https://br-broad-wildflower-bhpku4cv-elanapi.compute.c-10.eu-central-1.aws.neon.tech/health
           code=$(curl --silent --show-error --max-time 30 -o /dev/null -w '%{http_code}' https://br-broad-wildflower-bhpku4cv-elanapi.compute.c-10.eu-central-1.aws.neon.tech/v1/state)
           test "$code" = "401"
-          curl --fail --silent --show-error --max-time 30 https://br-broad-wildflower-bhpku4cv-elanapi.compute.c-10.eu-central-1.aws.neon.tech/ -o /tmp/elan-preview.html
-          grep -q "cloud-boot.js" /tmp/elan-preview.html
-          curl --fail --silent --show-error --max-time 30 https://br-broad-wildflower-bhpku4cv-elanapi.compute.c-10.eu-central-1.aws.neon.tech/assets/scripts/cloud-client.bundle.js -o /tmp/elan-cloud.js
-          test "$(wc -c < /tmp/elan-cloud.js)" -gt 10000
+      - name: Install browser for local smoke test
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install chromium --with-deps
+      - name: Check frontend in Chromium
+        run: node backend/tests/browser-smoke.mjs
       - name: Commit verified build to feature branch only
         run: |
           git config user.name "github-actions[bot]"
