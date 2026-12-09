@@ -1,7 +1,7 @@
 const root = new URL(self.registration.scope);
 const index = new URL('index.html', root);
 const prefix = 'ufar-mobile:' + root.href + ':';
-const cacheName = prefix + 'elan-github-v20';
+const cacheName = prefix + 'elan-github-v22';
 const assets = [
   "index.html",
   "app.webmanifest",
@@ -15,7 +15,8 @@ const assets = [
   "assets/scripts/academic-library.js",
   "assets/scripts/gradebook.js",
   "assets/scripts/exam-planner.js",
-  "assets/scripts/site.js"
+  "assets/scripts/site.js",
+  "assets/scripts/legacy-transfer.js"
 ]
   .map(path => new URL(path, root).href);
 

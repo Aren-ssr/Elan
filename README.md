@@ -73,3 +73,7 @@ service-worker.js          Offline assets
 **Albert · Vahan · Aren · Sargis · Artem**
 
 See [AI usage and development notes](docs/AI_USAGE.md).
+
+### Export existing academic records
+
+Sign into your existing local account and use **Export grades** in your profile. The JSON contains academic state only, not login credentials or personal identity. Keep it private. Cloud import is developed separately and must be explicitly initiated by the account owner.
