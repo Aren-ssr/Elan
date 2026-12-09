@@ -12,7 +12,7 @@
 
 ## About the project
 
-Élan 20 is a browser-based academic toolkit for UFAR students. It brings together course grades, ECTS-weighted averages, exam target planning and academic resources in a single interface. No installation or build step is required.
+Élan 20 is a browser-based academic toolkit for UFAR students. It brings together course grades, ECTS-weighted averages, exam target planning and academic resources in a single interface. The local edition needs no installation or build step. A separate cloud beta uses Neon PostgreSQL and managed authentication.
 
 ## Features
 
@@ -62,7 +62,7 @@ service-worker.js          Offline assets
 
 ## Data and limitations
 
-- The optional accounts and grades are stored in the current browser; there is no server-side account system or cross-device sync.
+- In the local edition, accounts and grades are stored in the current browser. The cloud beta has a separate server-side account and academic-state API; real sign-up and cross-device synchronization remain release gates.
 - The academic desk sign-in check is a UI feature, not a secure server-side access boundary.
 - Original Moodle PDFs are not bundled; a signed-in user can select their own local extracted folder.
 - Known study-plan discrepancies in Finance M1/M2 and Informatics M2 are documented in the project. Refer to official program regulations for official decisions.
@@ -76,8 +76,25 @@ See [AI usage and development notes](docs/AI_USAGE.md).
 
 ### Export existing academic records
 
-Sign into your existing local account and use **Export grades** in your profile. The JSON contains academic state only, not login credentials or personal identity. Keep it private. Cloud import is developed separately and must be explicitly initiated by the account owner.
+Sign into your existing local account and use **Export grades** in your profile. The JSON contains academic state only, not login credentials or personal identity. Keep it private. Cloud import is available in the beta profile and must be explicitly initiated by the account owner.
 
 ### Élan Cloud (beta)
 
-Open https://aren-ssr.github.io/Elan/cloud/ from the local calculator. The cloud preview uses managed Neon Auth and a protected API. Use test accounts and sample data only until real email verification and cross-device synchronization are verified. Local mode remains unchanged. To migrate academic data, export from the local profile and import explicitly from the cloud profile; existing cloud keys are preserved. Never reuse Moodle passwords. Moodle documents are excluded.
+Open https://aren-ssr.github.io/Elan/cloud/ from the local calculator. The cloud preview uses managed Neon Auth and a protected API. Use test accounts and sample data only until real email verification and cross-device synchronization are verified. Local mode remains unchanged. To migrate academic data, export from the local profile and import explicitly from the cloud profile; existing cloud keys are preserved. Never reuse Moodle passwords. Moodle documents are excluded from cloud storage and synchronization.
+
+### Cloud backend and development
+
+The main branch contains the database migrations, API implementation, frontend source and bundle, dependency lockfile, and verification tests. See [Cloud architecture and verification](docs/CLOUD.md) for database tables, deployment, limits and open release gates.
+
+```bash
+npm ci --ignore-scripts
+npm run check
+npm test
+npm run build
+# Optional browser smoke test:
+npm install --no-save --package-lock=false playwright@1.58.2
+npx playwright install chromium
+npm run test:browser
+```
+
+No database passwords, auth tokens, real student records or Moodle files belong in this public repository.

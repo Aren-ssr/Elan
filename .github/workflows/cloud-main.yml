@@ -1,0 +1,38 @@
+name: Elan Cloud verification (main)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'cloud/**'
+      - 'assets/scripts/legacy-transfer.js'
+      - 'package*.json'
+      - '.github/workflows/cloud-main.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - name: Check API health and unauthenticated access
+        run: |
+          curl --fail --silent --show-error --retry 2 --max-time 30 https://br-broad-wildflower-bhpku4cv-elanapi.compute.c-10.eu-central-1.aws.neon.tech/health
+          code=$(curl --silent --show-error --max-time 30 -o /dev/null -w '%{http_code}' https://br-broad-wildflower-bhpku4cv-elanapi.compute.c-10.eu-central-1.aws.neon.tech/v1/state)
+          test "$code" = "401"
+      - name: Install test browser
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install chromium --with-deps
+      - run: npm run test:browser
