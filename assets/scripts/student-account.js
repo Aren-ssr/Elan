@@ -5,18 +5,22 @@ const $ = id => document.getElementById(id);
 let studentStorageId = '';
 
 function studentStorageKey(key) {
-  if (!studentStorageId || key === 'ufar-lang' || key === 'ufar-theme') return key;
-  return 'elan-student:' + studentStorageId + ':' + key;
+  if (key === 'ufar-lang' || key === 'ufar-theme') return key;
+  return 'elan-guest-v2:' + key;
 }
 
 function pref(key, fallback) {
+  const cloud=window.ElanCloud;
+  if(cloud?.ready && cloud.account?.academicProfile && cloud.keys.has(key)) return cloud.get(key,fallback);
   try { return localStorage.getItem(studentStorageKey(key)) || fallback; }
   catch { return fallback; }
 }
 
 function set(key, value) {
-  try { localStorage.setItem(studentStorageKey(key), value); }
-  catch { /* The calculator also works without persistent storage. */ }
+  const cloud=window.ElanCloud;
+  if(cloud?.ready && cloud.account?.academicProfile && cloud.keys.has(key)) {cloud.set(key,value);return;}
+  try { localStorage.setItem(studentStorageKey(key),value); }
+  catch { /* Guest calculator remains usable. */ }
 }
 
 let lang = Number(pref('ufar-lang', '1'));
@@ -57,442 +61,142 @@ function updateTheme() {
 }
 ;
 
-/* Account, sign-in and profile */
+/* Cloud accounts: credentials are handled by the official Neon Auth SDK. */
 (() => {
-  const accountsKey = 'elan-accounts-v1';
-  const sessionKey = 'elan-session-v1';
-  const openProfileKey = 'elan-open-profile';
-  const views = {
-    login: {title: 224, intro: 225},
-    register: {title: 230, intro: 231},
-    reset: {title: 235, intro: 236},
-    recovery: {title: 243, intro: 246},
-  };
-  const authView = $('auth-view');
-  const opener = $('account-open');
-  const closer = $('account-close');
-  const passwordToggle = document.querySelector('[data-password-toggle]');
-  let view = 'login';
-  let pendingRegistration = null;
-  let error = 0;
-  let status = 0;
-  let busy = false;
-  let passwordVisible = false;
-  const passwordInputs = ['register-password', 'reset-password'].map($);
-  const loginIdentifier = $('login-email');
-  const loginPassword = $('login-password');
-
-  function updateLoginIdentifierState() {
-    const missing = loginPassword.value.length > 0 && loginIdentifier.value.trim() === '';
-    if (missing || loginIdentifier.hasAttribute('data-invalid')) loginIdentifier.setAttribute('aria-invalid', 'true');
-    else loginIdentifier.removeAttribute('aria-invalid');
+  const cloud=window.ElanCloud;
+  const account=cloud?.ready ? cloud.account : null;
+  const hasProfile=Boolean(account?.academicProfile);
+  globalThis.studentAcademicProfile=account?.academicProfile;
+  const opener=$('account-open'), dialog=$('auth-view'), notice=$('cloud-notice');
+  const views=['login','register','reset','recovery','profile','setup'];
+  const tr=(en,hy,ru,fr)=>[en,hy,ru,fr][lang]||en;
+  let view=hasProfile?'profile':account?'setup':'login', busy=false, returning=false;
+  let verifyEmail='', pendingProfile=null, feedback='', failure=false;
+  const authReady=Boolean(cloud?.ready);
+  opener.dataset.signedIn=String(hasProfile);
+  document.body.dataset.signedIn=String(hasProfile);
+  $('account-email').textContent=account?.email||'';
+  $('account-name').textContent=account?.name||'';
+  $('account-name').hidden=!account?.name;
+  const hint=dialog.querySelector('.auth-hint');hint.removeAttribute('data-t');
+  const loginLabel=dialog.querySelector('label[for="login-email"]');
+  loginLabel.removeAttribute('data-t');$('login-email').type='email';
+  $('login-email').autocomplete='email';
+  const recovery=$('recovery-code');recovery.readOnly=false;recovery.maxLength=12;recovery.autocomplete='one-time-code';recovery.inputMode='numeric';
+  $('copy-recovery').hidden=true;
+  const verifyButton=$('auth-recovery').querySelector('[data-auth-view]');
+  verifyButton.removeAttribute('data-auth-view');
+  $('recovery-next-label').removeAttribute('data-t');
+  const resend=button('',()=>run(async()=>{cloud.unwrap(await cloud.auth.emailOtp.sendVerificationOtp({email:verifyEmail,type:'email-verification'}));message(sent());}));
+  $('auth-recovery').append(resend);
+  const resetSend=button('',()=>run(async()=>{
+    const email=$('reset-email').value.trim();
+    if(!$('reset-email').checkValidity())throw Error('email');
+    cloud.unwrap(await cloud.auth.emailOtp.requestPasswordReset({email}));
+    message(sent());
+  }));
+  $('reset-email').after(resetSend);
+  $('reset-code').placeholder='123456';$('reset-code').autocomplete='one-time-code';$('reset-code').inputMode='numeric';
+  const setup=document.createElement('form');setup.id='auth-setup';setup.className='auth-form';
+  setup.hidden=true;
+  const makeField=(id,tag)=>{const label=node('label','');label.htmlFor=id;const input=document.createElement(tag);input.id=id;input.required=true;setup.append(label,input);return {label,input};};
+  const setupName=makeField('setup-name','input');setupName.input.maxLength=80;setupName.input.value=account?.name||'';
+  const setupFaculty=makeField('setup-faculty','select'), setupYear=makeField('setup-year','select');
+  const setupSubmit=node('button','','auth-primary');setupSubmit.type='submit';setup.append(setupSubmit);
+  const setupExit=button('',()=>signOut());setup.append(setupExit);
+  $('auth-profile').after(setup);
+  const sent=()=>tr('If eligible, a code was sent. Check your email.','Եթե հասցեն վավեր է, կոդն ուղարկվել է։ Ստուգիր էլ․ փոստը։','Если адрес действителен, код отправлен. Проверьте почту.','Si éligible, un code a été envoyé. Vérifiez vos e-mails.');
+  const general=()=>tr('Request failed. Check your details, connection and browser cookie settings.','Հարցումը չհաջողվեց։ Ստուգիր տվյալները, ինտերնետը և բրաուզերի cookie-ների կարգավորումները։','Ошибка запроса. Проверьте данные, сеть и настройки cookie.','Échec de la requête. Vérifiez les données, la connexion et les cookies.');
+  function message(text='',err=false){feedback=text;failure=err;paintFeedback();}
+  function paintFeedback(){for(const [id,show] of [['auth-error',failure],['auth-status',!failure]]){const e=$(id);e.hidden=!feedback||!show;e.textContent=show?feedback:'';}}
+  function selectOptions(select,options){const previous=select.value;select.replaceChildren(new Option('—',''),...options);select.value=previous;}
+  function passwordGuide(input){
+    const list=$(input.id+'-help');if(!list)return;
+    list.hidden=!input.value;const checks={upper:/\p{Lu}/u.test(input.value),length:Array.from(input.value).length>=8,digit:/\p{Nd}/u.test(input.value)};
+    for(const item of list.querySelectorAll('[data-password-rule]')){const ok=checks[item.dataset.passwordRule];item.dataset.met=String(ok);item.querySelector('.password-rule-mark').textContent=ok?'✓':'○';item.querySelector('.password-rule-state').textContent=' '+t(ok?270:271);}
   }
-
-  loginIdentifier.addEventListener('input', updateLoginIdentifierState);
-  loginPassword.addEventListener('input', updateLoginIdentifierState);
-
-  function passwordRequirements(password) {
-    return {
-      upper: /\p{Lu}/u.test(password),
-      length: Array.from(password).length >= 8,
-      digit: /\p{Nd}/u.test(password),
-    };
+  function renderAuth(){
+    for(const v of views)$('auth-'+v).hidden=v!==view;
+    const title=$('auth-title');title.removeAttribute('data-t');
+    title.textContent=view==='setup'?tr('Complete your profile','Լրացրու պրոֆիլը','Заполните профиль','Complétez votre profil'):view==='recovery'?tr('Verify email','Հաստատիր էլ․ հասցեն','Подтвердите почту','Vérifiez votre e-mail'):t({login:224,register:230,reset:235,profile:278}[view]);
+    const intro=$('auth-intro');intro.removeAttribute('data-t');intro.hidden=view==='profile';
+    intro.textContent=view==='recovery'?tr('Enter the code sent to your email.','Մուտքագրիր էլ․ փոստին ուղարկված կոդը։','Введите код из письма.','Saisissez le code reçu par e-mail.'):view==='setup'?tr('Choose your academic program and year.','Ընտրիր կրթական ծրագիրն ու կուրսը։','Выберите программу и курс.','Choisissez le programme et l’année.'):view==='reset'?tr('Request a code, then enter a new password.','Ստացիր կոդ և մուտքագրիր նոր գաղտնաբառ։','Запросите код и введите новый пароль.','Demandez un code puis saisissez un nouveau mot de passe.'):view==='login'&&returning?t(273):t(view==='register'?231:225);
+    loginLabel.textContent=t(226);
+    hint.textContent=tr('Independent Elan account. Use a unique password, never your Moodle password.','Élan-ի անկախ հաշիվ։ Օգտագործիր առանձին գաղտնաբառ, ոչ Moodle-ի գաղտնաբառը։','Отдельная учётная запись Élan. Не используйте пароль Moodle.','Compte Élan indépendant. N’utilisez pas votre mot de passe Moodle.');
+    const fac=()=>gradebookFacultyCatalog.map(f=>new Option(f.names[lang],f.id));
+    const years=()=>gradebookAcademicYears.map(y=>new Option(t(97+y),String(y)));
+    if(view==='register'){selectOptions($('register-faculty'),fac());selectOptions($('register-year'),years());}
+    if(view==='setup'){setupName.label.textContent=t(275);setupFaculty.label.textContent=t(131);setupYear.label.textContent=t(97);selectOptions(setupFaculty.input,fac());selectOptions(setupYear.input,years());setupSubmit.textContent=tr('Save profile','Պահպանել պրոֆիլը','Сохранить профиль','Enregistrer le profil');setupExit.textContent=t(241);}
+    resetSend.textContent=tr('Send email code','Ուղարկել կոդը','Отправить код','Envoyer le code');
+    resend.textContent=tr('Resend code','Կրկին ուղարկել','Отправить снова','Renvoyer le code');
+    $('recovery-next-label').textContent=tr('Verify email','Հաստատել','Подтвердить','Vérifier');
+    for(const input of [$('register-password'),$('reset-password')])passwordGuide(input);
+    if(view==='profile')renderStudentProfile();
+    paintFeedback();
   }
-
-  function updatePasswordGuide(input) {
-    const checklist = $(input.id + '-help');
-    checklist.hidden = input.value.length === 0;
-    const results = passwordRequirements(input.value);
-    for (const item of checklist.querySelectorAll('[data-password-rule]')) {
-      const met = results[item.dataset.passwordRule];
-      item.dataset.met = String(met);
-      const mark = item.querySelector('.password-rule-mark');
-      mark.textContent = met ? '✓' : '○';
-      const state = item.querySelector('.password-rule-state');
-      const message = ' ' + t(met ? 270 : 271);
-      if (state.textContent !== message) state.textContent = message;
+  function switchView(next){if(busy)return;feedback='';failure=false;for(const i of dialog.querySelectorAll('input[type=password]'))i.value='';view=next==='login'&&account?(hasProfile?'profile':'setup'):next;if(view==='reset'&&account)$('reset-email').value=account.email;renderAuth();}
+  function open(){if(!dialog.open)dialog.showModal();renderAuth();$('auth-title').focus();}
+  opener.addEventListener('click',open);
+  $('account-close').addEventListener('click',()=>{if(!busy)dialog.close();});
+  dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+  dialog.addEventListener('close',()=>{returning=false;for(const i of dialog.querySelectorAll('input[type=password]'))i.value='';recovery.value='';view=hasProfile?'profile':account?'setup':'login';feedback='';opener.focus();});
+  document.addEventListener('elan:academics-login',()=>{if(!hasProfile){returning=true;open();}});
+  dialog.querySelectorAll('[data-auth-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.authView)));
+  const toggle=dialog.querySelector('[data-password-toggle]');
+  toggle.addEventListener('click',()=>{const input=$('login-password');input.type=input.type==='password'?'text':'password';toggle.setAttribute('aria-pressed',String(input.type==='text'));});
+  for(const input of [$('register-password'),$('reset-password')])input.addEventListener('input',()=>passwordGuide(input));
+  async function run(action){
+    if(busy)return;if(!authReady){message(general(),true);return;}
+    busy=true;message();dialog.setAttribute('aria-busy','true');
+    const buttons=[...dialog.querySelectorAll('button')];for(const b of buttons)b.disabled=true;
+    try{await action();}catch{message(general(),true);}
+    finally{busy=false;dialog.removeAttribute('aria-busy');for(const b of buttons)b.disabled=false;}
+  }
+  function reload(){if(returning)location.hash='#academics';location.reload();}
+  function validPassword(password){return password.length>=8&&password.length<=128&&/\p{Lu}/u.test(password)&&/\p{Nd}/u.test(password);}
+  async function signOut(){await run(async()=>{if(cloud.unsaved&&!(await cloud.flush()))throw Error('unsaved');cloud.unwrap(await cloud.auth.signOut());if(location.hash==='#academics')location.hash='#home';location.reload();});}
+  $('sign-out').addEventListener('click',signOut);
+  function onForm(id,action){const f=$(id);f.addEventListener('submit',e=>{e.preventDefault();if(!f.reportValidity())return;run(()=>action(Object.fromEntries(new FormData(f))));});}
+  onForm('auth-login',async fields=>{
+    const email=fields.username.trim().toLowerCase();
+    const result=await cloud.auth.signIn.email({email,password:fields.password});
+    $('login-password').value='';
+    if(result.error){
+      if(['EMAIL_NOT_VERIFIED','EMAIL_VERIFICATION_REQUIRED'].includes(result.error.code)){verifyEmail=email;pendingProfile=null;view='recovery';renderAuth();message(sent());return;}
+      throw Error('auth');
     }
-  }
-
-  for (const input of passwordInputs) {
-    input.addEventListener('input', () => updatePasswordGuide(input));
-  }
-
-  function readAccounts() {
-    return JSON.parse(localStorage.getItem(accountsKey)) || {accounts: [], legacyOwner: ''};
-  }
-
-  function signedInAccount() {
-    try {
-      const session = JSON.parse(sessionStorage.getItem(sessionKey));
-      if (!session) return null;
-      const {accounts, legacyOwner} = readAccounts();
-      const account = accounts.find(item => item.id === session.id && item.version === session.version);
-      if (!account) return null;
-      return {id: account.id, name: account.name, email: account.email, ownsLegacyGrades: account.id === legacyOwner, academicProfile: account.academicProfile};
-    } catch {
-      return null;
-    }
-  }
-
-  const account = signedInAccount();
-  globalThis.studentAcademicProfile = account?.academicProfile;
-  let hasLegacyOwner = false;
-  try { hasLegacyOwner = Boolean(readAccounts().legacyOwner); } catch { /* Storage may be blocked. */ }
-  // Keep existing grades with the first account while giving visitors their own space.
-  studentStorageId = account ? (account.ownsLegacyGrades ? '' : account.id) : (hasLegacyOwner ? 'guest' : '');
-  opener.dataset.signedIn = String(Boolean(account));
-  document.body.dataset.signedIn = String(Boolean(account));
-  let returnToAcademics = false;
-  $('account-email').textContent = account?.email || '';
-  $('account-name').textContent = account?.name || '';
-  $('account-name').hidden = !account?.name;
-  function openAccount() {
-    renderAuth();
-    if (!authView.open) authView.showModal();
-    $('auth-title').focus();
-  }
-  opener.addEventListener('click', openAccount);
-  document.addEventListener('elan:academics-login', () => {
-    if (account) return;
-    returnToAcademics = true;
-    openAccount();
+    reload();
   });
-  closer.addEventListener('click', () => { if (!busy) authView.close(); });
-  authView.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
-  authView.addEventListener('close', () => {
-    returnToAcademics = false;
-    pendingRegistration = null;
-    showView('login', {email: ''});
-    opener.focus();
+  onForm('auth-register',async f=>{
+    if(!validPassword(f.password)||f.password!==f.confirm)throw Error('password');
+    if(!gradebookFacultyCatalog.some(x=>x.id===f.faculty)||!gradebookAcademicYears.includes(Number(f.year)))throw Error('profile');
+    const email=f.username.trim().toLowerCase();
+    cloud.unwrap(await cloud.auth.signUp.email({email,password:f.password,name:f.displayName.trim()}));
+    $('register-password').value='';$('register-confirm').value='';
+    verifyEmail=email;pendingProfile={name:f.displayName.trim(),faculty:f.faculty,year:Number(f.year)};
+    view='recovery';renderAuth();message(sent());
   });
-
-  $('sign-out').addEventListener('click', () => {
-    sessionStorage.removeItem(sessionKey);
-    sessionStorage.removeItem(openProfileKey);
-    if (location.hash === '#academics') history.replaceState(null, '', '#home');
-    location.reload();
+  verifyButton.addEventListener('click',()=>run(async()=>{
+    cloud.unwrap(await cloud.auth.emailOtp.verifyEmail({email:verifyEmail,otp:recovery.value.trim()}));
+    recovery.value='';
+    if(pendingProfile){try{await cloud.saveProfile(pendingProfile.name,pendingProfile.faculty,pendingProfile.year);}catch{/* The signed-in setup screen will ask again. */}}
+    pendingProfile=null;reload();
+  }));
+  onForm('auth-reset',async f=>{
+    if(!validPassword(f.password)||f.password!==f.confirm)throw Error('password');
+    cloud.unwrap(await cloud.auth.emailOtp.resetPassword({email:f.username.trim().toLowerCase(),otp:f.recovery.trim(),password:f.password}));
+    if(account){cloud.unwrap(await cloud.auth.signOut());reload();return;}
+    view='login';$('reset-password').value='';$('reset-confirm').value='';renderAuth();message(tr('Password changed. Sign in.','Գաղտնաբառը փոխված է։ Մուտք գործիր։','Пароль изменён. Войдите.','Mot de passe modifié. Connectez-vous.'));
   });
-
-  window.addEventListener('storage', event => {
-    if (account && (event.key === accountsKey || event.key === null) && !signedInAccount()) location.reload();
-  });
-
-  function updateFeedback() {
-    for (const [id, code] of [['auth-error', error], ['auth-status', status]]) {
-      const message = $(id);
-      message.textContent = code ? t(code) : '';
-      message.hidden = !code;
-    }
+  setup.addEventListener('submit',e=>{e.preventDefault();if(!setup.reportValidity())return;run(async()=>{await cloud.saveProfile(setupName.input.value.trim(),setupFaculty.input.value,Number(setupYear.input.value));reload();});});
+  function cloudStatus(){
+    if(!authReady){notice.hidden=false;notice.textContent=tr('Cloud unavailable. Guest calculator only.','Ամպային ծառայությունն անհասանելի է։ Հասանելի է հյուրի հաշվիչը։','Облачный сервис недоступен. Только гостевой режим.','Service cloud indisponible. Mode invité uniquement.');return;}
+    if(!hasProfile){notice.hidden=true;return;}
+    notice.hidden=false;notice.textContent=cloud.status==='error'?tr('Not saved. Keep this tab open and retry.','Չի պահպանվել։ Մի փակիր էջը և կրկին փորձիր։','Не сохранено. Не закрывайте вкладку, повторите попытку.','Non enregistré. Gardez cet onglet ouvert et réessayez.'):cloud.status==='pending'?tr('Saving…','Պահպանվում է…','Сохранение…','Enregistrement…'):tr('Cloud saved','Պահպանված է ամպում','Сохранено в облаке','Enregistré dans le cloud');
+    if(cloud.status==='error'){notice.append(' ',button(tr('Retry','Կրկնել','Повторить','Réessayer'),()=>cloud.flush()));}
   }
-
-  function updatePasswordToggle() {
-    $('login-password').type = passwordVisible ? 'text' : 'password';
-    const label = t(passwordVisible ? 251 : 250);
-    passwordToggle.setAttribute('aria-label', label);
-    passwordToggle.title = label;
-    passwordToggle.querySelector('.auth-eye-slash')?.toggleAttribute('hidden', !passwordVisible);
-  }
-
-  function renderRegisterSelect(select, prompt, options) {
-    const value = select.value;
-    select.replaceChildren(new Option(t(prompt), ''), ...options);
-    select.value = value;
-  }
-
-  function renderAuth() {
-    opener.setAttribute('aria-label', t(264));
-    opener.title = t(264);
-    closer.setAttribute('aria-label', t(266));
-    const showingProfile = Boolean(account) && view === 'login';
-    $('auth-profile').hidden = !showingProfile;
-    for (const name of Object.keys(views)) $('auth-' + name).hidden = showingProfile || name !== view;
-    $('auth-intro').hidden = showingProfile;
-    authView.dataset.view = showingProfile ? 'profile' : view;
-    if (showingProfile) {
-      const title = $('auth-title');
-      title.dataset.t = '278';
-      title.textContent = t(278);
-      renderStudentProfile();
-      updateFeedback();
-      return;
-    }
-    for (const [id, key] of [['auth-title', 'title'], ['auth-intro', 'intro']]) {
-      const element = $(id);
-      element.dataset.t = views[view][key];
-      if (id === 'auth-intro' && view === 'login' && returnToAcademics) element.dataset.t = '273';
-      element.textContent = t(element.dataset.t);
-    }
-    const back = $('reset-back-label');
-    back.dataset.t = account ? '279' : '240';
-    back.textContent = t(back.dataset.t);
-    const next = $('recovery-next-label');
-    next.dataset.t = account || pendingRegistration ? '279' : '245';
-    next.textContent = t(next.dataset.t);
-    if (view === 'register') {
-      renderRegisterSelect($('register-faculty'), 262,
-        gradebookFacultyCatalog.map(faculty => new Option(faculty.names[lang], faculty.id)));
-      renderRegisterSelect($('register-year'), 263,
-        gradebookAcademicYears.map(year => new Option(t(97 + year), String(year))));
-    }
-    updatePasswordToggle();
-    updateLoginIdentifierState();
-    for (const input of passwordInputs) updatePasswordGuide(input);
-    updateFeedback();
-  }
-
-  function showView(next, {email, code = '', message = 0} = {}) {
-    const previous = $('auth-' + view);
-    const username = email ?? previous.elements?.namedItem('username')?.value ?? $('login-email').value;
-    if (view === 'recovery') $('recovery-code').value = '';
-    previous.reset?.();
-    for (const field of previous.querySelectorAll('[data-invalid]')) markInvalidField(field, false);
-    passwordVisible = false;
-    view = next;
-    error = 0;
-    status = message;
-    if (next === 'recovery') {
-      $('recovery-code').value = code;
-      $('login-email').value = username;
-    } else {
-      const emailInput = $(next + '-email');
-      emailInput.value = next === 'reset' && account ? account.email : next === 'login' || username.includes('@') ? username : '';
-      if (next === 'reset') emailInput.readOnly = Boolean(account);
-    }
-    renderAuth();
-    $('auth-title').focus();
-  }
-
-  document.querySelectorAll('[data-auth-view]').forEach(button => {
-    button.addEventListener('click', () => {
-      if (busy) return;
-      if (view === 'recovery' && pendingRegistration && button.dataset.authView === 'login') {
-        sessionStorage.setItem(sessionKey, JSON.stringify(pendingRegistration));
-        sessionStorage.setItem(openProfileKey, '1');
-        if (returnToAcademics) history.replaceState(null, '', '#academics');
-        location.reload();
-        return;
-      }
-      showView(button.dataset.authView);
-    });
-  });
-
-  passwordToggle.addEventListener('click', () => {
-    passwordVisible = !passwordVisible;
-    updatePasswordToggle();
-  });
-
-  $('copy-recovery').addEventListener('click', async () => {
-    const input = $('recovery-code');
-    try {
-      await navigator.clipboard.writeText(input.value);
-      if (view !== 'recovery') return;
-      status = 252;
-    } catch {
-      if (view !== 'recovery') return;
-      input.focus();
-      input.select();
-      status = 253;
-    }
-    updateFeedback();
-  });
-
-  const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
-
-  const randomId = () => hex(crypto.getRandomValues(new Uint8Array(16)));
-
-  async function hashSecret(secret, salt) {
-    const encoder = new TextEncoder();
-    const key = await crypto.subtle.importKey('raw', encoder.encode(secret), 'PBKDF2', false, ['deriveBits']);
-    const digest = await crypto.subtle.deriveBits({
-      name: 'PBKDF2', hash: 'SHA-256', salt: encoder.encode(salt), iterations: 600000,
-    }, key, 256);
-    return hex(new Uint8Array(digest));
-  }
-
-  async function storeSecret(secret) {
-    const salt = randomId();
-    return {salt, digest: await hashSecret(secret, salt)};
-  }
-
-  async function makeCredentials(password) {
-    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    const code = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => alphabet[byte & 31]).join('');
-    const [passwordHash, recoveryHash] = await Promise.all([storeSecret(password), storeSecret(code)]);
-    return {
-      code: code.match(/.{4}/g).join('-'),
-      credentials: {password: passwordHash, recovery: recoveryHash, version: randomId()},
-    };
-  }
-
-  // Serialize account updates across tabs where Web Locks are available.
-  function updateAccounts(action) {
-    return navigator.locks ? navigator.locks.request(accountsKey, action) : action();
-  }
-
-  function saveAccounts(database) {
-    localStorage.setItem(accountsKey, JSON.stringify(database));
-  }
-
-  function showError(code, field = $('auth-error')) {
-    const isFieldError = [247, 256, 257, 258, 272, 277].includes(code);
-    error = (view === 'login' || view === 'register') && isFieldError ? 256 : code;
-    updateFeedback();
-    field.focus();
-  }
-
-  function markInvalidField(field, invalid) {
-    field.toggleAttribute('data-invalid', invalid);
-    if (field === loginIdentifier) updateLoginIdentifierState();
-    else if (invalid) field.setAttribute('aria-invalid', 'true');
-    else field.removeAttribute('aria-invalid');
-  }
-
-  function fieldIssue(field, form) {
-    if (field.required && !field.value.trim()) return 256;
-    if (field.validity.typeMismatch) return 257;
-    if (passwordInputs.includes(field) && !Object.values(passwordRequirements(field.value)).every(Boolean)) return 272;
-    if (field.name === 'displayName' && field.value.includes('@')) return 277;
-    if (field.name === 'confirm' && field.value !== form.elements.namedItem('password').value) return 247;
-    return field.validity.valid ? 0 : 258;
-  }
-
-  function validateForm(form) {
-    let firstIssue = null;
-    for (const field of form.querySelectorAll('input, select')) {
-      const code = fieldIssue(field, form);
-      markInvalidField(field, Boolean(code));
-      if (code && !firstIssue) firstIssue = {field, code};
-    }
-    if (!firstIssue) return true;
-    showError(firstIssue.code, firstIssue.field);
-    return false;
-  }
-
-  function accountNameKey(name) {
-    return (name || '').normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
-  }
-
-  function lookupLogin(accounts, identifier) {
-    const key = accountNameKey(identifier);
-    if (!key) return [];
-    if (key.includes('@')) return accounts.filter(item => item.email === key);
-    return accounts.filter(item => accountNameKey(item.name) === key);
-  }
-
-  async function authenticate(form) {
-    const fields = new FormData(form);
-    const identifier = String(fields.get('username') || '').trim();
-    const email = identifier.toLowerCase();
-    const name = String(fields.get('displayName') || '').trim();
-    const password = String(fields.get('password') || '');
-    if (!identifier || !password.trim() || (view === 'register' && !name)) return showError(256);
-    if (view === 'register' && (name.length > 80 || name.includes('@'))) return showError(277, $('register-name'));
-    if (!globalThis.crypto?.subtle) return showError(259);
-    if (view !== 'login' && !Object.values(passwordRequirements(password)).every(Boolean)) {
-      const input = form.elements.namedItem('password');
-      updatePasswordGuide(input);
-      return showError(272, input);
-    }
-    if (view !== 'login' && fields.get('confirm') !== password) return showError(247);
-
-    const {accounts} = readAccounts();
-    if (view === 'login') {
-      const matches = lookupLogin(accounts, identifier);
-      if (matches.length > 1) return showError(276, $('login-email'));
-      const [stored] = matches;
-      if (!stored) return showError(260);
-      if (await hashSecret(password, stored.password.salt) !== stored.password.digest) return showError(248);
-      await updateAccounts(() => {
-        if (!readAccounts().accounts.some(item => item.id === stored.id && item.version === stored.version)) {
-          return showError(248);
-        }
-        sessionStorage.setItem(sessionKey, JSON.stringify({id: stored.id, version: stored.version}));
-        if (returnToAcademics) history.replaceState(null, '', '#academics');
-        location.reload();
-      });
-      return;
-    }
-
-    const stored = accounts.find(item => item.email === email);
-    const registering = view === 'register';
-    if (registering && stored) return showError(254);
-
-    const facultyId = fields.get('faculty');
-    const year = Number(fields.get('year'));
-    if (registering) {
-      if (!gradebookFacultyCatalog.some(faculty => faculty.id === facultyId)) return showError(256, $('register-faculty'));
-      if (!gradebookAcademicYears.includes(year)) return showError(256, $('register-year'));
-    } else {
-      const code = fields.get('recovery').replace(/[\s-]/g, '').toUpperCase();
-      if (!stored || (account && stored.id !== account.id) ||
-          await hashSecret(code, stored.recovery.salt) !== stored.recovery.digest) return showError(255);
-    }
-    const {code, credentials} = await makeCredentials(password);
-    await updateAccounts(() => {
-      const database = readAccounts();
-      const matching = database.accounts.find(item => item.email === email);
-      if (registering) {
-        if (matching) return showError(254);
-        const id = randomId();
-        database.accounts.push({id, name, email, academicProfile: {facultyId, year}, ...credentials});
-        if (!database.legacyOwner) database.legacyOwner = id;
-        pendingRegistration = {id, version: credentials.version};
-      } else {
-        if (!matching || matching.version !== stored.version) return showError(255);
-        Object.assign(matching, credentials);
-      }
-      saveAccounts(database);
-      if (account && matching?.id === account.id) {
-        sessionStorage.setItem(sessionKey, JSON.stringify({id: account.id, version: credentials.version}));
-      }
-      showView('recovery', {email, code});
-    });
-  }
-
-  for (const name of ['login', 'register', 'reset']) {
-    const form = $('auth-' + name);
-    const refreshInvalidFields = () => {
-      const marked = [...form.querySelectorAll('[data-invalid]')];
-      if (!marked.length) return;
-      for (const field of marked) markInvalidField(field, Boolean(fieldIssue(field, form)));
-      if (!form.querySelector('[data-invalid]') && [247, 256, 257, 258, 272, 277].includes(error)) {
-        error = 0;
-        updateFeedback();
-      }
-    };
-    form.addEventListener('input', refreshInvalidFields);
-    form.addEventListener('change', refreshInvalidFields);
-    form.addEventListener('submit', async event => {
-      event.preventDefault();
-      if (busy || !validateForm(form)) return;
-      busy = true;
-      const submit = form.querySelector('[type="submit"]');
-      const label = submit.querySelector('[data-t]');
-      const labelKey = label.dataset.t;
-      submit.disabled = true;
-      form.setAttribute('aria-busy', 'true');
-      label.dataset.t = '261';
-      label.textContent = t(261);
-      error = 0;
-      status = 0;
-      updateFeedback();
-      try {
-        await authenticate(form);
-      } catch {
-        showError(249);
-      } finally {
-        label.dataset.t = labelKey;
-        label.textContent = t(labelKey);
-        form.removeAttribute('aria-busy');
-        submit.disabled = false;
-        busy = false;
-      }
-    });
-  }
-
-  $('auth-error').tabIndex = -1;
-
+  document.addEventListener('elan:cloud-status',cloudStatus);
+  document.addEventListener('elan:render',()=>{renderAuth();cloudStatus();if(account&&!hasProfile&&!dialog.open)open();});
   function studentProfileGrades(facultyId, year) {
     if (facultyId === 'informatics' && year === 1) {
       const grades = curriculum.flatMap(semester => semester.blocks.flatMap(block => block.courses))
@@ -532,14 +236,5 @@ function updateTheme() {
     }));
   }
 
-  document.addEventListener('elan:render', () => {
-    renderAuth();
-    if (!account) return;
-    try {
-      if (sessionStorage.getItem(openProfileKey) === '1') {
-        sessionStorage.removeItem(openProfileKey);
-        openAccount();
-      }
-    } catch { /* Account opening is still available from its button. */ }
-  });
+
 })();
