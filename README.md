@@ -1,11 +1,12 @@
 <div align="center">
+  <img src="assets/icons/elan-192.png" width="96" alt="Élan 20 logo" />
   <h1>Élan 20</h1>
   <p><strong>Your academic progress, in one place.</strong></p>
   <p>Independent student project · French University in Armenia (UFAR)</p>
   <p>Հայերեն · English · Français · Русский</p>
 </div>
 
-> **Repository setup:** Documentation is available; application files and screenshots have not yet been uploaded.
+![Élan 20 dashboard](docs/screenshots/dashboard.png)
 
 ## About the project
 
@@ -24,7 +25,15 @@
 
 ## Screenshots
 
-Interface previews are prepared for upload alongside the application files.
+| Gradebook | Exam planner |
+| --- | --- |
+| ![Gradebook](docs/screenshots/gradebook.png) | ![Exam planner](docs/screenshots/exam-planner.png) |
+
+**Academic desk**
+
+![Academic desk](docs/screenshots/academic-desk.png)
+
+Screenshots show the actual project interface rendered from the supplied HTML, CSS and JavaScript with no real student records.
 
 ## Getting started
 
@@ -61,4 +70,4 @@ service-worker.js          Offline assets
 
 **Albert · Vahan · Aren · Sargis · Artem**
 
-AI usage and development notes are included in the prepared project package.
+See [AI usage and development notes](docs/AI_USAGE.md).
