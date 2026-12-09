@@ -131,7 +131,7 @@ function updateTheme() {
     resend.textContent=tr('Resend code','Կրկին ուղարկել','Отправить снова','Renvoyer le code');
     $('recovery-next-label').textContent=tr('Verify email','Հաստատել','Подтвердить','Vérifier');
     for(const input of [$('register-password'),$('reset-password')])passwordGuide(input);
-    if(view==='profile')renderStudentProfile();
+    if(view==='profile'){importButton.textContent=tr('Import grades','Ներմուծել գնահատականները','Импорт оценок','Importer les notes');exportButton.textContent=tr('Export grades','Արտահանել գնահատականները','Экспорт оценок','Exporter les notes');renderStudentProfile();}
     paintFeedback();
   }
   function switchView(next){if(busy)return;feedback='';failure=false;for(const i of dialog.querySelectorAll('input[type=password]'))i.value='';view=next==='login'&&account?(hasProfile?'profile':'setup'):next;if(view==='reset'&&account)$('reset-email').value=account.email;renderAuth();}
@@ -156,6 +156,19 @@ function updateTheme() {
   function validPassword(password){return password.length>=8&&password.length<=128&&/\p{Lu}/u.test(password)&&/\p{Nd}/u.test(password);}
   async function signOut(){await run(async()=>{if(cloud.unsaved&&!(await cloud.flush()))throw Error('unsaved');cloud.unwrap(await cloud.auth.signOut());if(location.hash==='#academics')location.hash='#home';location.reload();});}
   $('sign-out').addEventListener('click',signOut);
+  const transfer=node('div','','account-actions');
+  const importInput=document.createElement('input');importInput.type='file';importInput.accept='.json,application/json';importInput.hidden=true;
+  const importButton=button('',()=>importInput.click());
+  const exportButton=button('',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(cloud.exportState(),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='elan-academic-state.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+  transfer.append(importButton,exportButton,importInput);$('auth-profile').append(transfer);
+  importInput.addEventListener('change',()=>run(async()=>{
+    const file=importInput.files[0];importInput.value='';if(!file||file.size>1000000)throw Error('import');
+    const data=JSON.parse(await file.text());
+    if(!confirm(tr('Import missing academic data into this account? Existing cloud entries will not be replaced.','Ներմուծե՞լ բացակայող տվյալները այս հաշիվ։ Ամպում առկա տվյալները չեն փոխարինվի։','Импортировать отсутствующие данные? Существующие записи не заменяются.','Importer les données manquantes ? Les données existantes seront conservées.')))return;
+    const count=cloud.importLegacy(data);
+    if(count&&!(await cloud.flush()))throw Error('unsaved');
+    if(count)reload();else message(tr('No missing data to import.','Ներմուծման ենթակա բացակայող տվյալներ չկան։','Нет недостающих данных.','Aucune donnée manquante.'));
+  }));
   function onForm(id,action){const f=$(id);f.addEventListener('submit',e=>{e.preventDefault();if(!f.reportValidity())return;run(()=>action(Object.fromEntries(new FormData(f))));});}
   onForm('auth-login',async fields=>{
     const email=fields.username.trim().toLowerCase();
