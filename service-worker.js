@@ -1,7 +1,7 @@
 const root = new URL(self.registration.scope);
 const index = new URL('index.html', root);
 const prefix = 'ufar-mobile:' + root.href + ':';
-const cacheName = prefix + 'elan-github-v20';
+const cacheName = prefix + 'elan-cloud-v21';
 const assets = [
   "index.html",
   "app.webmanifest",
@@ -11,6 +11,8 @@ const assets = [
   "assets/icons/elan-maskable-512.png",
   "assets/icons/elan-apple-touch.png",
   "assets/scripts/catalogs.js",
+  "assets/scripts/cloud-boot.js",
+  "assets/scripts/cloud-client.bundle.js",
   "assets/scripts/student-account.js",
   "assets/scripts/academic-library.js",
   "assets/scripts/gradebook.js",

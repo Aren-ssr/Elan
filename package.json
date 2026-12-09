@@ -1,0 +1,17 @@
+{
+  "name": "elan20",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild assets/scripts/cloud-client.mjs --bundle --format=iife --platform=browser --target=es2022 --outfile=assets/scripts/cloud-client.bundle.js --minify --legal-comments=inline",
+    "test": "node --test backend/tests/*.test.mjs",
+    "check": "node --check assets/scripts/student-account.js && node --check assets/scripts/cloud-boot.js && node --check backend/index.mjs"
+  },
+  "dependencies": {
+    "@neon/auth": "0.8.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
