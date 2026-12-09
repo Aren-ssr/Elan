@@ -1,0 +1,43 @@
+name: Elan cloud verification
+on:
+  push:
+    branches: [feat/neon-backend-foundation]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: elan-cloud-build
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/feat/neon-backend-foundation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned dependencies
+        run: |
+          if test -f package-lock.json; then npm ci --ignore-scripts; else npm install --ignore-scripts; fi
+      - name: Check application syntax
+        run: npm run check
+      - name: Run API unit tests
+        run: npm test
+      - name: Bundle official auth client
+        run: npm run build
+      - name: Check live backend
+        run: |
+          curl --fail --silent --show-error --retry 2 --max-time 30 https://br-broad-wildflower-bhpku4cv-elanapi.compute.c-10.eu-central-1.aws.neon.tech/health
+          code=$(curl --silent --show-error --max-time 30 -o /dev/null -w '%{http_code}' https://br-broad-wildflower-bhpku4cv-elanapi.compute.c-10.eu-central-1.aws.neon.tech/v1/state)
+          test "$code" = "401"
+      - name: Commit verified build to feature branch only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json assets/scripts/cloud-client.bundle.js
+          if ! git diff --cached --quiet; then
+            git commit -m "Build verified Elan cloud client"
+            git push origin HEAD:feat/neon-backend-foundation
+          fi
