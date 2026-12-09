@@ -9,8 +9,7 @@ function unwrap(result){if(result.error)throw new Error(result.error.code||"auth
 async function api(path,method="GET",body){
   const s=unwrap(await auth.getSession());
   if(!s?.user||!s.user.emailVerified||(account&&s.user.id!==account.id))throw Error("session");
-  let token=s.session?.token;
-  if(typeof token!=="string"||token.split(".").length!==3){token=unwrap(await auth.token())?.token;}
+  const token=unwrap(await auth.token())?.token;
   if(typeof token!=="string"||token.split(".").length!==3)throw Error("session");
   const r=await fetch(apiBase+path,{method,headers:{Authorization:"Bearer "+token,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined,cache:"no-store"});
   if(!r.ok){const e=Error("api");e.status=r.status;throw e;}
@@ -49,4 +48,11 @@ async function flush(){
 }
 window.addEventListener("online",()=>{if(pending.size)flush();});
 window.addEventListener("beforeunload",e=>{if(pending.size){e.preventDefault();e.returnValue="";}});
-window.ElanCloud={auth,unwrap,initialize,saveProfile,get,set,flush,keys,get account(){return account},get ready(){return ready},get status(){return failed?"error":syncing||pending.size?"pending":"saved"},get unsaved(){return pending.size>0}};
+function importLegacy(data){
+  if(!ready||!account?.academicProfile||!data||data.format!=="elan-academic-state-v1"||!data.state||typeof data.state!=="object"||Array.isArray(data.state))throw Error("import");
+  const entries=Object.entries(data.state);
+  for(const [k,v] of entries){if(!keys.has(k)||typeof v!=="string"||new TextEncoder().encode(v).length>131072)throw Error("import");if(["ufar-year-one-v1","ufar-flexible-gradebook-v1","ufar-assessments-v1"].includes(k))JSON.parse(v);}
+  let added=0;for(const [k,v] of entries){if(!values.has(k)){set(k,v);added++;}}return added;
+}
+function exportState(){return {format:"elan-academic-state-v1",state:Object.fromEntries(values)};}
+window.ElanCloud={auth,unwrap,initialize,saveProfile,get,set,flush,keys,importLegacy,exportState,get account(){return account},get ready(){return ready},get status(){return failed?"error":syncing||pending.size?"pending":"saved"},get unsaved(){return pending.size>0}};
