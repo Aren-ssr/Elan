@@ -77,3 +77,7 @@ See [AI usage and development notes](docs/AI_USAGE.md).
 ### Export existing academic records
 
 Sign into your existing local account and use **Export grades** in your profile. The JSON contains academic state only, not login credentials or personal identity. Keep it private. Cloud import is developed separately and must be explicitly initiated by the account owner.
+
+### Élan Cloud (beta)
+
+Open https://aren-ssr.github.io/Elan/cloud/ from the local calculator. The cloud preview uses managed Neon Auth and a protected API. Use test accounts and sample data only until real email verification and cross-device synchronization are verified. Local mode remains unchanged. To migrate academic data, export from the local profile and import explicitly from the cloud profile; existing cloud keys are preserved. Never reuse Moodle passwords. Moodle documents are excluded.
