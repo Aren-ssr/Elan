@@ -34,7 +34,7 @@ async function identity(request) {
   const secs=Math.floor(Date.now()/1000);
   if (claims.iss!==authIssuer || !(claims.aud===authIssuer || (Array.isArray(claims.aud)&&claims.aud.includes(authIssuer))) ||
       !Number.isFinite(claims.exp) || claims.exp<=secs || !Number.isFinite(claims.iat) || claims.iat>secs+30 || claims.exp-claims.iat>960 ||
-      (claims.nbf!==undefined&&(!Number.isFinite(claims.nbf)||claims.nbf>secs)) || claims.banned===true ||
+      (claims.nbf!==undefined&&(!Number.isFinite(claims.nbf)||claims.nbf>secs)) || claims.banned===true || claims.emailVerified!==true ||
       typeof claims.sub!=="string" || !claims.sub || claims.sub.length>255) throw Error("unauthorized");
   return claims.sub;
 }
