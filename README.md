@@ -4,6 +4,7 @@
   <p><strong>Your academic progress, in one place.</strong></p>
   <p>Independent student project · French University in Armenia (UFAR)</p>
   <p>Հայերեն · English · Français · Русский</p>
+  <p><a href="https://github.com/Aren-ssr/Elan/archive/refs/heads/main.zip"><strong>Download Élan 20 (ZIP)</strong></a> · <a href="https://github.com/Aren-ssr/Elan/blob/main/index.html">View source</a></p>
 </div>
 
 ![Élan 20 dashboard](docs/screenshots/dashboard.png)
