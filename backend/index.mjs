@@ -1,12 +1,14 @@
 import { createPublicKey, verify } from "node:crypto";
+import { readFile } from "node:fs/promises";
 
 const keys = new Set(["ufar-year-one-v1","ufar-flexible-gradebook-v1","ufar-flexible-gradebook-selected-year-v1","ufar-flexible-gradebook-selected-faculty-v1","ufar-workbook-law-track","ufar-assessments-v1"]);
-const origin = "https://aren-ssr.github.io";
+const allowedOrigins = new Set(["https://aren-ssr.github.io","https://br-broad-wildflower-bhpku4cv-elanapi.compute.c-10.eu-central-1.aws.neon.tech"]);
 const authIssuer = new URL(process.env.NEON_AUTH_BASE_URL).origin;
 const dbUrl = process.env.DATABASE_URL;
 const sqlUrl = "https://" + new URL(dbUrl).hostname + "/sql";
 let jwks = [], fetchedAt = 0, refresh;
 const limits = new Map();
+const staticFiles = new Set(["/","/index.html","/app.webmanifest","/service-worker.js","/assets/styles/elan.css","/assets/icons/elan-192.png","/assets/icons/elan-512.png","/assets/icons/elan-maskable-512.png","/assets/icons/elan-apple-touch.png","/assets/scripts/catalogs.js","/assets/scripts/student-account.js","/assets/scripts/academic-library.js","/assets/scripts/gradebook.js","/assets/scripts/exam-planner.js","/assets/scripts/site.js","/assets/scripts/cloud-boot.js","/assets/scripts/cloud-client.bundle.js"]);
 const q = (query, params=[]) => ({query,params});
 
 async function identity(request) {
@@ -63,11 +65,20 @@ function rate(user) {
 export default {async fetch(request){
   const headers={"Cache-Control":"no-store","Content-Type":"application/json; charset=utf-8","X-Content-Type-Options":"nosniff","Vary":"Origin"};
   const supplied=request.headers.get("origin");
-  if(supplied===origin)Object.assign(headers,{"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, PUT, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Max-Age":"600"});
+  if(allowedOrigins.has(supplied))Object.assign(headers,{"Access-Control-Allow-Origin":supplied,"Access-Control-Allow-Methods":"GET, PUT, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Max-Age":"600"});
   const response=(status,data)=>new Response(JSON.stringify(data),{status,headers});
-  if(supplied&&supplied!==origin)return response(403,{error:"origin"});
+  if(supplied&&!allowedOrigins.has(supplied))return response(403,{error:"origin"});
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
   const path=new URL(request.url).pathname;
+  if((request.method==="GET"||request.method==="HEAD")&&staticFiles.has(path)){
+    try {
+      const file=path==="/"?"index.html":path.slice(1);
+      const data=await readFile(new URL("public/"+file,import.meta.url));
+      const ext=file.split(".").pop();
+      const mime={html:"text/html; charset=utf-8",js:"text/javascript; charset=utf-8",css:"text/css; charset=utf-8",png:"image/png",webmanifest:"application/manifest+json"}[ext];
+      return new Response(request.method==="HEAD"?null:data,{status:200,headers:{"Content-Type":mime,"Cache-Control":"no-cache","X-Content-Type-Options":"nosniff","Referrer-Policy":"strict-origin-when-cross-origin","X-Frame-Options":"DENY"}});
+    }catch{return response(404,{error:"preview_not_bundled"});}
+  }
   if(path==="/health"&&request.method==="GET")return response(200,{status:"ok"});
   if(!["GET","PUT"].includes(request.method))return response(405,{error:"method"});
   let user;try{user=await identity(request);}catch{return response(401,{error:"unauthorized"});}
