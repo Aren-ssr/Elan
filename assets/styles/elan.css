@@ -1532,3 +1532,35 @@ footer { margin-top: 28px; padding: 24px 0 34px; border-top-color: var(--line); 
 .account-grades li { display: flex; justify-content: space-between; gap: 8px; padding: 7px 6px; border-top: 1px solid var(--line); font-size: .8rem; }
 .account-grades strong { white-space: nowrap; }
 .account-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 15px 0 8px; }
+
+/* Vahan UI: mobile navigation and keyboard accessibility */
+:where(button, a, summary, input, select):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  scroll-margin-block: 88px;
+}
+@media (max-width: 680px) {
+  html { scroll-padding-block-start: 88px; }
+  main [id], main section[id] { scroll-margin-block-start: 88px; }
+  .quick-nav.app-navigation {
+    gap: 4px;
+    padding: 6px;
+    scroll-margin-block: 88px;
+  }
+  .app-navigation a {
+    min-width: 0;
+    min-height: 64px;
+    padding: 8px 3px;
+    font-size: .68rem;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  .app-navigation a > span:last-child {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+@media (max-width: 360px) {
+  .app-navigation a { font-size: .62rem; }
+  .grade-step-buttons button { min-width: 36px; min-height: 36px; }
+}
