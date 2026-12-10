@@ -4,8 +4,7 @@
   <p><strong>Your academic progress, in one place.</strong></p>
   <p>Independent student project · French University in Armenia (UFAR)</p>
   <p>Հայերեն · English · Français · Русский</p>
-  <p><a href="https://github.com/Aren-ssr/Elan/archive/refs/heads/main.zip"><strong>Download Élan 20 (ZIP)</strong></a> · <a href="https://github.com/Aren-ssr/Elan/blob/main/index.html">View source</a></p>
-  <p><a href="https://aren-ssr.github.io/Elan/"><strong>🚀 Open Élan 20 — Live Demo</strong></a></p>
+  <p><a href="https://aren-ssr.github.io/Elan/"><strong>Open Élan 20</strong></a> · <a href="https://aren-ssr.github.io/Elan/cloud/">Cloud beta</a> · <a href="https://github.com/Aren-ssr/Elan/archive/refs/heads/main.zip">Download ZIP</a></p>
 </div>
 
 ![Élan 20 dashboard](docs/screenshots/dashboard.png)
@@ -21,7 +20,7 @@
 | Dashboard | Overview of grades, credits and course progress |
 | Gradebook | Course assessments and credit-weighted averages across available study programs |
 | Exam planner | Calculates target exam scores using assessment weights |
-| Academic desk | Timetable index, study plans and local Moodle PDF import |
+| Academic desk | Timetables, study plans, assessment weights, exam rules and practice materials from Moodle |
 | Personal account | Optional browser-local account and grade storage with recovery code |
 | Interface | Four languages, responsive layouts, light/dark theme and PWA installation support |
 
@@ -33,9 +32,9 @@
 
 **Academic desk**
 
-![Academic desk](docs/screenshots/academic-desk.png)
+![Exam practice in the Academic Desk](docs/screenshots/academic-desk.png)
 
-Screenshots show the actual project interface rendered from the supplied HTML, CSS and JavaScript with no real student records.
+Screenshots show the application with sample data.
 
 ## Getting started
 
@@ -44,6 +43,14 @@ Screenshots show the actual project interface rendered from the supplied HTML, C
 3. Choose a language and study program, then enter grades or plan exam targets.
 
 For a local HTTP preview, run `python -m http.server 8000` from the project directory and open `http://localhost:8000`. GitHub Pages can also serve the static files from the root of a published branch where repository visibility and plan permit it. The public Pages option is not link-only access.
+
+### Open Moodle documents
+
+1. Sign in to Élan and open **Academic desk**. **Open Moodle** goes to the selected section or timetable week. **Exam practice** groups examples and exercises by subject.
+2. Download the documents you can access in Moodle, extract any ZIP, then choose the folder with **Open your Moodle folder**.
+3. Browse by section or search by filename. Unclassified PDFs appear under **Other PDFs**. Choose the folder again after reloading Élan.
+
+The built-in index covers 121 documents collected on 8 December 2026. Week and practice links were checked on 10 December 2026. Moodle controls access to the originals. Selected PDFs open from the current browser session and stay on your device.
 
 ## Project structure
 
@@ -64,7 +71,6 @@ service-worker.js          Offline assets
 
 - In the local edition, accounts and grades are stored in the current browser. The cloud beta has a separate server-side account and academic-state API; real sign-up and cross-device synchronization remain release gates.
 - The academic desk sign-in check is a UI feature, not a secure server-side access boundary.
-- Original Moodle PDFs are not bundled; a signed-in user can select their own local extracted folder.
 - Known study-plan discrepancies in Finance M1/M2 and Informatics M2 are documented in the project. Refer to official program regulations for official decisions.
 - This is an independent student project, not an official UFAR information system.
 

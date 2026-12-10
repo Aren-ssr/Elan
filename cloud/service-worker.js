@@ -1,7 +1,7 @@
 const root = new URL(self.registration.scope);
 const index = new URL('index.html', root);
 const prefix = 'ufar-mobile:' + root.href + ':';
-const cacheName = prefix + 'elan-cloud-v21';
+const cacheName = prefix + 'elan-cloud-v23';
 const assets = [
   "index.html",
   "app.webmanifest",

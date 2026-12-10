@@ -3,3 +3,6 @@ node_modules/
 .env.*
 !.env.example
 .neon
+Moodle/
+moodle-files/
+elan-academic-state*.json
