@@ -9,6 +9,8 @@
 
 ![Élan 20 dashboard](docs/screenshots/dashboard.png)
 
+[![Elan CI](https://github.com/Aren-ssr/Elan/actions/workflows/ci.yml/badge.svg)](https://github.com/Aren-ssr/Elan/actions/workflows/ci.yml)
+
 ## About the project
 
 Élan 20 is a browser-based academic toolkit for UFAR students. It brings together course grades, ECTS-weighted averages, exam target planning and academic resources in a single interface. The local edition needs no installation or build step. A separate cloud beta uses Neon PostgreSQL and managed authentication.
@@ -73,6 +75,10 @@ service-worker.js          Offline assets
 - The academic desk sign-in check is a UI feature, not a secure server-side access boundary.
 - Known study-plan discrepancies in Finance M1/M2 and Informatics M2 are documented in the project. Refer to official program regulations for official decisions.
 - This is an independent student project, not an official UFAR information system.
+
+## Contributing
+
+Create a branch from `main`, make and test your own changes, then open a pull request from your own GitHub account. Describe what changed and how it was verified. The Elan CI workflow checks syntax, unit tests, build, browser smoke tests and root PNG organization on every pull request to `main`. Review the results before merging. The separate cloud verification workflow checks the live API on `main`.
 
 ## Team
 

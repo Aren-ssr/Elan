@@ -1,0 +1,42 @@
+name: Elan CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Syntax, tests, build and browser smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Check source syntax in both editions
+        run: |
+          npm run check
+          find assets/scripts cloud/assets/scripts -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n 1 node --check
+          node --check service-worker.js
+          node --check cloud/service-worker.js
+      - name: Verify PNG organization
+        run: |
+          if find . -maxdepth 1 -type f -iname '*.png' -print -quit | grep -q .; then
+            echo 'Move root PNG files into assets/icons or docs/screenshots.'
+            exit 1
+          fi
+      - run: npm test
+      - run: npm run build
+      - name: Install test browser
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install chromium --with-deps
+      - run: npm run test:browser
