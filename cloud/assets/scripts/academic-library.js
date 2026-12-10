@@ -89,9 +89,11 @@ const academicText = {
   week:['Week','Շաբաթ','Неделя','Semaine'],
   undated:['Week unspecified','Շաբաթը նշված չէ','Неделя не указана','Semaine non précisée'],
   search:['Find a document','Փնտրել փաստաթուղթ','Найти документ','Rechercher un document'],
+  searchHint: ['Title, subject or filename','Վերնագիր, առարկա կամ ֆայլի անուն','Название, предмет или имя файла','Titre, matière ou nom de fichier'],
+  clearSearch: ['Clear search','Մաքրել որոնումը','Очистить поиск','Effacer la recherche'],
   all: ["All", "Բոլորը", "Все", "Sans filtre"],
   common: ["Shared document", "Ընդհանուր փաստաթուղթ", "Общий документ", "Document commun"],
-  empty:['No matching documents. Change the filters.','Փաստաթուղթ չկա։ Փոխիր ֆիլտրերը։','Документы не найдены. Измените фильтры.','Aucun document. Modifiez les filtres.'],
+  empty:['No matching documents. Try another search or change the filters.','Փաստաթուղթ չի գտնվել։ Փորձիր այլ բառ կամ փոխիր զտիչները։','Документы не найдены. Измените запрос или фильтры.','Aucun document trouvé. Modifiez la recherche ou les filtres.'],
   open:['View PDF','Դիտել PDF-ը','Открыть PDF','Voir le PDF'],
   download:['Download','Ներբեռնել','Скачать','Télécharger'],
   openTab: ["Open PDF in a new tab", "Բացել PDF-ը նոր ներդիրում", "Открыть PDF в новой вкладке", "Ouvrir le PDF dans un nouvel onglet"],
@@ -179,6 +181,7 @@ function importAcademicFolder(files){
 function academicOption(select,value,label) { const opt=document.createElement('option'); opt.value=value; opt.textContent=label; select.append(opt); }
 function renderAcademics() {
   document.querySelectorAll('[data-academic]').forEach(el=>{el.textContent=academicLabel(el.dataset.academic);});
+  $('academic-search').placeholder=academicLabel('searchHint');
   const faculty=$('academic-faculty'), year=$('academic-year'), week=$('academic-week');
   const selected=[faculty.value,year.value,week.value];
   faculty.replaceChildren(); year.replaceChildren(); week.replaceChildren();
@@ -213,10 +216,15 @@ function renderAcademics() {
   $('academic-import-count').textContent=bundledAcademicFiles ? '' : `${academicLabel('imported')} · ${importedAcademicUrls.size}`;
   renderAcademicResults();
 }
+function academicSearchText(text) {
+  return text.normalize('NFD').toLowerCase()
+    .replace(/(\p{Script=Latin})\p{M}+/gu, '$1')
+    .normalize('NFC').replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ').trim();
+}
 function renderAcademicResults() {
   const faculty=$('academic-faculty').value, year=$('academic-year').value;
   const week=$('academic-week').value;
-  const query=$('academic-search').value.trim().toLocaleLowerCase();
+  const terms=academicSearchText($('academic-search').value).split(' ').filter(Boolean);
   const source=document.querySelector('.academic-source');
   if(source) source.href=academicContextUrl(academicCategory,week);
   document.querySelector('[data-academic="asof"]').textContent=academicLabel(academicCategory==='practice'?'practiceAsOf':'asof');
@@ -224,10 +232,27 @@ function renderAcademicResults() {
     && (d.category==='other'||faculty==='all'||d.faculty==='all'||d.faculty===faculty)
     && (!['schedule','weights','practice'].includes(academicCategory)||!year||d.year===''||d.year===year)
     && (academicCategory!=='schedule'||(d.week||'undated')===week)
-    && (!query||[d.name,...(d.label||[]),...(d.subject||[])].some(text=>text?.toLocaleLowerCase().includes(query))));
+    && (!terms.length || matchesSearch(d)));
+  function matchesSearch(doc) {
+    const facultyNames=gradebookFacultyCatalog.find(item=>item.id===doc.faculty)?.names || [];
+    const fields=[doc.name, doc.week, ...(doc.label || []), ...(doc.subject || []), ...facultyNames];
+    const searchable=academicSearchText(fields.join(' '));
+    return terms.every(term=>searchable.includes(term));
+  }
   const results=$('academic-results');results.replaceChildren();
   $('academic-count').textContent=academicLabel('count')+' · '+docs.length;
-  if(!docs.length) results.append(node('p',academicLabel('empty'),'academic-empty'));
+  if(!docs.length) {
+    const empty=node('div','','academic-empty');
+    empty.append(node('p',academicLabel('empty')));
+    const search=$('academic-search');
+    if(search.value) {
+      const clear=node('button',academicLabel('clearSearch'),'secondary');
+      clear.type='button';
+      clear.onclick=()=>{search.value='';renderAcademicResults();search.focus();};
+      empty.append(clear);
+    }
+    results.append(empty);
+  }
   for(const doc of docs) {
     const card=node('article','','academic-card');
     const meta=node('div','','academic-card-meta');
