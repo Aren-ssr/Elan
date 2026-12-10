@@ -20,7 +20,7 @@ Object.assign(strings, {
   "103": ["Year 6", "6-րդ կուրս", "6-й курс", "6e année"],
   "104": ["For years 2–6, add the subjects and ECTS credits from your own study plan. The app does not assume or invent course lists. Only grades you enter are included in the estimate.", "2–6-րդ կուրսերի համար ավելացրու քո ուսումնական պլանի առարկաներն ու ECTS կրեդիտները։ Հավելվածը չի հորինում առարկաների ցանկեր․ հաշվարկում ներառվում են միայն քո լրացրած գնահատականները։", "Для 2–6-го курсов добавьте предметы и кредиты ECTS из своего учебного плана. Приложение не придумывает список предметов; в расчёт входят только введённые оценки.", "Pour les années 2 à 6, ajoutez les matières et crédits ECTS de votre programme. L’application n’invente pas de liste de cours ; seules les notes saisies sont prises en compte."],
   "105": ["Semester 1 average", "1-ին կիսամյակի ՄՈԳ", "Средний балл за 1-й семестр", "Moyenne du semestre 1"],
-  "106": ["Semester 2 average", "2-րդ կիսամյակի ՄՈԳ", "Средний балл за 2-րդ семестр", "Moyenne du semestre 2"],
+  "106": ["Semester 2 average", "2-րդ կիսամյակի ՄՈԳ", "Средний балл за 2-й семестр", "Moyenne du semestre 2"],
   "107": ["Semester 1", "1-ին կիսամյակ", "1-й семестр", "Semestre 1"],
   "108": ["Semester 2", "2-րդ կիսամյակ", "2-й семестр", "Semestre 2"],
   "110": ["Courses entered for this year", "Այս կուրսի ավելացված առարկաները", "Добавленные предметы этого курса", "Matières ajoutées pour cette année"],

@@ -95,6 +95,24 @@ async function checkAcademicFolder(page){
   await search.fill(algorithmTitle);
   assert.equal(await algorithms.getAttribute("href"),algorithmHref,"search retains the Moodle activity link");
   await search.clear();
+  for(const [language,query,hint] of [
+    [1,"նմուշ ալգորիթմներ","Վերնագիր, առարկա կամ ֆայլի անուն"],
+    [2,"алгоритмы образец","Название, предмет или имя файла"],
+    [3,"CONTROLE_algorithmique","Titre, matière ou nom de fichier"],
+    [0,"sample algorithms","Title, subject or filename"],
+  ]){
+    await page.locator("#language-toggle").click();
+    await page.locator("#lang-"+language).click();
+    assert.equal(await search.getAttribute("placeholder"),hint);
+    await search.fill(query);
+    assert.equal(await algorithms.getAttribute("href"),algorithmHref);
+    await search.fill("no-such-material");
+    await page.locator("#academic-results button").click();
+    assert.equal(await search.inputValue(),"");
+    assert.equal(await search.evaluate(el=>el===document.activeElement),true);
+    assert.equal(await faculty.inputValue(),"informatics");
+    assert.equal(await year.inputValue(),"1");
+  }
   await year.selectOption("2");
   assert.equal(await algorithms.count(),0,"first-year practice is filtered out for year two");
   await year.selectOption("");

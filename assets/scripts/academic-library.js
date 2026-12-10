@@ -44,14 +44,14 @@ const academicPracticeSubjects = {
 
 const academicPracticeSources = [
   ["algorithms", ["Midterm sample", "Միջանկյալ քննության նմուշ", "Образец промежуточного экзамена", "Exemple de contrôle intermédiaire"], "resource", 23312, "informatics"],
-  ["algorithms", ["Sample question tickets", "Հարցատոմսերի նմուշներ", "Образцы экзаменационных билетов", "Exemples de sujets d’examen"], "folder", 25953, "informatics"],
+  ["algorithms", ["Sample exam questions", "Հարցատոմսերի նմուշներ", "Образцы экзаменационных билетов", "Exemples de sujets d’examen"], "folder", 25953, "informatics"],
   ["english", ["Oral exam sample", "Բանավոր քննության նմուշ", "Образец устного экзамена", "Exemple d’épreuve orale"], "resource", 7815],
   ["english", ["First-year retake sample", "Առաջին կուրսի վերահանձնման նմուշ", "Образец пересдачи для первого курса", "Exemple de rattrapage de première année"], "resource", 19794, "all", "1"],
   ["english", ["Sample exam tests", "Քննության փորձնական թեստեր", "Пробные экзаменационные тесты", "Tests d’entraînement à l’examen"], "folder", 23770],
   ["spanish", ["A1 oral exam sample", "A1 բանավոր քննության նմուշ", "Образец устного экзамена A1", "Exemple d’épreuve orale A1"], "resource", 8495],
   ["spanish", ["Sample tests", "Փորձնական թեստեր", "Пробные тесты", "Tests d’entraînement"], "folder", 18463],
   ["german", ["Oral exam information and samples", "Բանավոր քննության ձևաչափ և նմուշներ", "Описание и образцы устного экзамена", "Informations et exemples pour l’oral"], "resource", 8765],
-  ["armenian", ["Sample questionnaire", "Հարցաշարի նմուշ", "Образец списка вопросов", "Exemple de questionnaire"], "folder", 19110],
+  ["armenian", ["Sample questionnaire", "Հարցաշարի նմուշ", "Образец перечня экзаменационных вопросов", "Exemple de questionnaire"], "folder", 19110],
   ["russian", ["Sample material", "Փորձնական նյութ", "Образец материала", "Exemple de support"], "resource", 17777],
   ["logic", ["Model exam · 2025–26", "Քննության նմուշ · 2025–26", "Образец экзамена · 2025–26", "Exemple d’examen · 2025–26"], "resource", 23248],
   ["civilDefence", ["Exam format and sample", "Քննության ձևաչափ և նմուշ", "Формат и образец экзамена", "Format et exemple d’examen"], "resource", 11711],
@@ -59,7 +59,7 @@ const academicPracticeSources = [
   ["cambridge", ["Classroom practice", "Դասարանում կատարվող վարժություններ", "Упражнения для занятий", "Exercices en classe"], "resource", 16637],
   ["cambridge", ["Speaking practice", "Խոսքի վարժություններ", "Упражнения для устной части", "Entraînement à l’oral"], "resource", 16639],
   ["cambridge", ["Essay writing", "Էսսե գրելու վարժություններ", "Написание эссе", "Rédaction d’essais"], "folder", 16640],
-  ["cambridge", ["Email, letter and article writing", "Էլ․ նամակի, նամակի և հոդվածի կազմում", "Письмо, электронное письмо и статья", "Rédaction d’e-mails, de lettres et d’articles"], "folder", 16641],
+  ["cambridge", ["Email, letter and article writing", "Էլ․ նամակի, նամակի և հոդվածի կազմում", "Написание электронных писем, обычных писем и статей", "Rédaction d’e-mails, de lettres et d’articles"], "folder", 16641],
   ["cambridge", ["Report and review writing", "Հաշվետվության և գրախոսության կազմում", "Написание отчёта и рецензии", "Rédaction de rapports et de critiques"], "resource", 16642],
   ["calculus", ["Exercises", "Վարժություններ", "Упражнения", "Exercices"], "folder", 17286, "informatics"],
   ["analyticGeometry", ["Exercises", "Վարժություններ", "Упражнения", "Exercices"], "folder", 12210, "informatics"],
@@ -77,39 +77,41 @@ const academicPracticeSources = [
 /* Academic desk and Moodle PDF viewer */
 const academicText = {
   title: ['Academic desk','Ուսումնական մաս','Учебный раздел','Scolarité'],
-  intro: ['Your timetable, study plans and assessment weights.','Դասացուցակ, ուսումնական պլաններ ու գնահատման կշիռներ։','Расписание, учебные планы и веса оценок.','Emplois du temps, maquettes et coefficients.'],
+  intro: ["Timetables, study plans, assessment weights and exam materials.", "Դասացուցակներ, ուսումնական պլաններ, գնահատման կշիռներ և քննական նյութեր։", "Расписание, учебные планы, вес оценок и материалы к экзаменам.", "Emplois du temps, maquettes, coefficients et documents de préparation aux examens."],
   schedule:['Timetable','Դասացուցակ','Расписание','Emploi du temps'],
   plans:['Study plans','Ուսումնական պլաններ','Учебные планы','Maquettes'],
   weights:['Assessment weights','Գնահատման կշիռներ','Веса оценок','Coefficients'],
-  rules:['Exam rules','Քննությունների կարգեր','Правила экзаменов','Règlements'],
-  practice:['Exam practice','Քննության նմուշներ','Примеры экзаменов','Sujets d’examen'],
+  rules: ["Exam rules", "Քննությունների անցկացման կարգ", "Правила проведения экзаменов", "Règlement des examens"],
+  practice: ["Exam practice", "Քննությունների նախապատրաստում", "Подготовка к экзаменам", "Préparation aux examens"],
   other:['Other PDFs','Այլ PDF-ներ','Другие PDF','Autres PDF'],
   faculty:['Faculty','Ֆակուլտետ','Факультет','Faculté'],
   year:['Year','Կուրս','Курс','Année'],
   week:['Week','Շաբաթ','Неделя','Semaine'],
   undated:['Week unspecified','Շաբաթը նշված չէ','Неделя не указана','Semaine non précisée'],
   search:['Find a document','Փնտրել փաստաթուղթ','Найти документ','Rechercher un document'],
-  all:['All','Բոլորը','Все','Tous'],
-  common:['Shared document','Համատեղ փաստաթուղթ','Общий документ','Document commun'],
-  empty:['No matching documents. Change the filters.','Փաստաթուղթ չկա։ Փոխիր ֆիլտրերը։','Документы не найдены. Измените фильтры.','Aucun document. Modifiez les filtres.'],
+  searchHint: ['Title, subject or filename','Վերնագիր, առարկա կամ ֆայլի անուն','Название, предмет или имя файла','Titre, matière ou nom de fichier'],
+  clearSearch: ['Clear search','Մաքրել որոնումը','Очистить поиск','Effacer la recherche'],
+  all: ["All", "Բոլորը", "Все", "Sans filtre"],
+  common: ["Shared document", "Ընդհանուր փաստաթուղթ", "Общий документ", "Document commun"],
+  empty:['No matching documents. Try another search or change the filters.','Փաստաթուղթ չի գտնվել։ Փորձիր այլ բառ կամ փոխիր զտիչները։','Документы не найдены. Измените запрос или фильтры.','Aucun document trouvé. Modifiez la recherche ou les filtres.'],
   open:['View PDF','Դիտել PDF-ը','Открыть PDF','Voir le PDF'],
   download:['Download','Ներբեռնել','Скачать','Télécharger'],
-  openTab:['Open PDF in a new tab','Բացել PDF-ը նոր պատուհանում','Открыть PDF в новой вкладке','Ouvrir le PDF dans un nouvel onglet'],
+  openTab: ["Open PDF in a new tab", "Բացել PDF-ը նոր ներդիրում", "Открыть PDF в новой вкладке", "Ouvrir le PDF dans un nouvel onglet"],
   close:['Close','Փակել','Закрыть','Fermer'],
   source:['Open Moodle ↗','Բացել Moodle-ը ↗','Открыть Moodle ↗','Ouvrir Moodle ↗'],
   practiceSource:['Open in Moodle ↗','Բացել Moodle-ում ↗','Открыть в Moodle ↗','Ouvrir dans Moodle ↗'],
-  asof:['Index. 8 Dec 2026','Ցանկը՝ 08.12.2026','Список от 08.12.2026','Index du 08/12/2026'],
+  asof: ["Index as of 8 Dec 2026", "Ցանկը՝ 08.12.2026-ի դրությամբ", "Список на 08.12.2026", "Index au 08/12/2026"],
   practiceAsOf:['Links checked on 10 Dec 2026','Հղումները ստուգվել են 10.12.2026-ին','Ссылки проверены 10.12.2026','Liens vérifiés le 10/12/2026'],
   note:['Schedules can change. Check Moodle for updates. Plans keep their original programme and year labels.','Դասացուցակը կարող է փոխվել։ Թարմացումները ստուգիր Moodle-ում։ Պլաններում պահպանված են բնօրինակ ծրագրերի ու տարիների նշումները։','Расписание может меняться. Проверяйте обновления в Moodle. В планах сохранены исходные названия программ и годов.','Les horaires peuvent changer. Consultez Moodle pour les mises à jour. Les maquettes conservent les programmes et années d’origine.'],
-  corrected:['Corrected version','Ուղղված տարբերակ','Исправленная версия','Rectificatif'],
-  count:['documents','փաստաթուղթ','документов','documents'],
+  corrected:['Corrected version','Ուղղված տարբերակ','Исправленная версия','Version corrigée'],
+  count: ["Documents found", "Գտնված փաստաթղթեր", "Найдено документов", "Documents trouvés"],
   verified:['Weights checked against Moodle','Կշիռները ստուգված են Moodle-ի ֆայլով','Веса сверены с файлом Moodle','Coefficients vérifiés dans Moodle'],
   example:['Editable example weights','Կշիռների կարգավորվող օրինակ','Пример весов, можно изменить','Exemple de coefficients modifiables'],
   assessment:['Assessment','Գնահատում','Оценивание','Évaluation'],
   weightsDetail:['View assessment source','Դիտել կշիռների աղբյուրը','Источник весов оценок','Source des coefficients'],
-  import:['Open your Moodle folder','Բացիր քո Moodle պանակը','Открыть папку Moodle','Ouvrir le dossier Moodle'],
+  import: ["Open your Moodle folder", "Բացել Moodle-ի պանակը", "Открыть папку Moodle", "Ouvrir le dossier Moodle"],
   importHelp:['Choose the extracted Moodle folder. PDFs are available in this tab until you reload.','Ընտրիր ZIP-ից հանած Moodle պանակը։ PDF-ները հասանելի կլինեն այս ներդիրում մինչև էջը թարմացնես։','Выберите распакованную папку Moodle. PDF доступны в этой вкладке до обновления страницы.','Choisissez le dossier Moodle décompressé. Les PDF restent accessibles dans cet onglet jusqu’au rechargement.'],
-  imported:['PDFs available','PDF հասանելի է','PDF доступно','PDF disponibles'],
+  imported: ["Available PDFs", "Հասանելի PDF ֆայլեր", "Доступно PDF-файлов", "PDF disponibles"],
 };
 let academicCategory='schedule';
 const academicLabel = key => academicText[key][lang];
@@ -179,6 +181,7 @@ function importAcademicFolder(files){
 function academicOption(select,value,label) { const opt=document.createElement('option'); opt.value=value; opt.textContent=label; select.append(opt); }
 function renderAcademics() {
   document.querySelectorAll('[data-academic]').forEach(el=>{el.textContent=academicLabel(el.dataset.academic);});
+  $('academic-search').placeholder=academicLabel('searchHint');
   const faculty=$('academic-faculty'), year=$('academic-year'), week=$('academic-week');
   const selected=[faculty.value,year.value,week.value];
   faculty.replaceChildren(); year.replaceChildren(); week.replaceChildren();
@@ -210,13 +213,18 @@ function renderAcademics() {
   $('academic-year-label').hidden=!['schedule','weights','practice'].includes(academicCategory);
   $('academic-week-label').hidden=academicCategory!=='schedule';
   $('academic-import').hidden=bundledAcademicFiles;
-  $('academic-import-count').textContent=bundledAcademicFiles ? '' : `${importedAcademicUrls.size} ${academicLabel('imported')}`;
+  $('academic-import-count').textContent=bundledAcademicFiles ? '' : `${academicLabel('imported')} · ${importedAcademicUrls.size}`;
   renderAcademicResults();
+}
+function academicSearchText(text) {
+  return text.normalize('NFD').toLowerCase()
+    .replace(/(\p{Script=Latin})\p{M}+/gu, '$1')
+    .normalize('NFC').replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ').trim();
 }
 function renderAcademicResults() {
   const faculty=$('academic-faculty').value, year=$('academic-year').value;
   const week=$('academic-week').value;
-  const query=$('academic-search').value.trim().toLocaleLowerCase();
+  const terms=academicSearchText($('academic-search').value).split(' ').filter(Boolean);
   const source=document.querySelector('.academic-source');
   if(source) source.href=academicContextUrl(academicCategory,week);
   document.querySelector('[data-academic="asof"]').textContent=academicLabel(academicCategory==='practice'?'practiceAsOf':'asof');
@@ -224,14 +232,31 @@ function renderAcademicResults() {
     && (d.category==='other'||faculty==='all'||d.faculty==='all'||d.faculty===faculty)
     && (!['schedule','weights','practice'].includes(academicCategory)||!year||d.year===''||d.year===year)
     && (academicCategory!=='schedule'||(d.week||'undated')===week)
-    && (!query||[d.name,...(d.label||[]),...(d.subject||[])].some(text=>text?.toLocaleLowerCase().includes(query))));
+    && (!terms.length || matchesSearch(d)));
+  function matchesSearch(doc) {
+    const facultyNames=gradebookFacultyCatalog.find(item=>item.id===doc.faculty)?.names || [];
+    const fields=[doc.name, doc.week, ...(doc.label || []), ...(doc.subject || []), ...facultyNames];
+    const searchable=academicSearchText(fields.join(' '));
+    return terms.every(term=>searchable.includes(term));
+  }
   const results=$('academic-results');results.replaceChildren();
-  $('academic-count').textContent=docs.length+' '+academicLabel('count');
-  if(!docs.length) results.append(node('p',academicLabel('empty'),'academic-empty'));
+  $('academic-count').textContent=academicLabel('count')+' · '+docs.length;
+  if(!docs.length) {
+    const empty=node('div','','academic-empty');
+    empty.append(node('p',academicLabel('empty')));
+    const search=$('academic-search');
+    if(search.value) {
+      const clear=node('button',academicLabel('clearSearch'),'secondary');
+      clear.type='button';
+      clear.onclick=()=>{search.value='';renderAcademicResults();search.focus();};
+      empty.append(clear);
+    }
+    results.append(empty);
+  }
   for(const doc of docs) {
     const card=node('article','','academic-card');
     const meta=node('div','','academic-card-meta');
-    meta.append(node('span',doc.path?'Moodle':'PDF'),node('span',doc.corrected?academicLabel('corrected'):doc.year?(Number(doc.year)>4?'M'+(Number(doc.year)-4):academicLabel('year')+' '+doc.year):academicLabel(doc.category)));
+    meta.append(node('span',doc.path?'Moodle':'PDF'),node('span',doc.corrected?academicLabel('corrected'):doc.year?(Number(doc.year)>4?'M'+(Number(doc.year)-4):(strings[97+Number(doc.year)]?.[lang] || academicLabel('year')+' '+doc.year)):academicLabel(doc.category)));
     const faculty=gradebookFacultyCatalog.find(f=>f.id===doc.faculty);
     const timetableTitle=doc.category==='schedule'
       ? faculty?.names[lang] || (doc.faculty==='all' ? academicLabel('common') : '')
