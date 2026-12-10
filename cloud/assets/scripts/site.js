@@ -229,29 +229,24 @@ if (typeof window !== 'undefined') {
   const help = document.getElementById('install-help');
   const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  let pending;
   button.hidden = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   function showInstallHelp(open) {
     help.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
   }
-  window.addEventListener('beforeinstallprompt', event => {
-    event.preventDefault();
-    pending = event;
-  });
   window.addEventListener('appinstalled', () => {
     button.hidden = true;
     showInstallHelp(false);
-    pending = null;
+    window.elanInstallPrompt = null;
   });
   button.onclick = async () => {
     if (!help.hidden) {
       showInstallHelp(false);
       return;
     }
-    if (pending) {
-      const event = pending;
-      pending = null;
+    if (window.elanInstallPrompt) {
+      const event = window.elanInstallPrompt;
+      window.elanInstallPrompt = null;
       try {
         await event.prompt();
         return;
