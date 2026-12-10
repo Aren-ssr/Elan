@@ -42,6 +42,13 @@ function resetPlanEditor() {
   $('plan-name').disabled = false;
   $('plan-form').reset();
   $('plan-final-form').reset();
+  for (const id of ['plan-grade', 'plan-final']) {
+    const input = $(id);
+    input.removeAttribute('aria-invalid');
+    input.setCustomValidity('');
+    if (typeof resetGradeValidation === 'function') resetGradeValidation(input);
+  }
+  if (planMessage === 87) planMessage = null;
 }
 
 function renderPlanSelects() {
@@ -232,14 +239,47 @@ $('plan-cancel').onclick = () => {
   renderPlan();
   $('plan-subject').focus();
 };
+function readPlanGrade(input) {
+  return input.value.trim() === '' ? NaN : Number(input.value);
+}
+
+function showPlanGradeWarning(input) {
+  input.setAttribute('aria-invalid', 'true');
+  planMessage = 87;
+  renderPlan();
+}
+
+function clearPlanGradeWarning(input) {
+  if (!input.hasAttribute('aria-invalid') || !gradebookCore.isHalfPoint(readPlanGrade(input))) return;
+  input.removeAttribute('aria-invalid');
+  if (planMessage === 87) {
+    planMessage = null;
+    renderPlan();
+  }
+}
+
+for (const id of ['plan-grade', 'plan-final']) {
+  const input = $(id);
+  const describedBy = input.getAttribute('aria-describedby');
+  if (!describedBy?.split(/\s+/).includes('plan-message')) {
+    input.setAttribute('aria-describedby', [describedBy, 'plan-message'].filter(Boolean).join(' '));
+  }
+  input.addEventListener('invalid', () => showPlanGradeWarning(input));
+  input.addEventListener('input', () => clearPlanGradeWarning(input));
+}
+
 $('plan-form').onsubmit = event => {
   event.preventDefault();
   if (!$('plan-subject').value) return;
   const items = selectedPlan();
   const prior = items[planEditing];
-  const grade = num('plan-grade');
+  const grade = readPlanGrade($('plan-grade'));
   const weight = prior?.final ? prior.weight : Number($('plan-weight').value);
-  if (!gradebookCore.isHalfPoint(grade) || (!prior?.final && !planWeights.includes(weight))) return;
+  if (!gradebookCore.isHalfPoint(grade)) {
+    showPlanGradeWarning($('plan-grade'));
+    return;
+  }
+  if (!prior?.final && !planWeights.includes(weight)) return;
   const next = {name: $('plan-name').value.trim(), grade, weight, final: prior?.final === true};
   const revised = [...items];
   if (planEditing < 0) {
@@ -258,10 +298,14 @@ $('plan-form').onsubmit = event => {
 $('plan-final-form').onsubmit = event => {
   event.preventDefault();
   if (!$('plan-subject').value) return;
-  const grade = num('plan-final');
+  const grade = readPlanGrade($('plan-final'));
   const items = selectedPlan();
   const weight = 100 - planTotals(items).weight;
-  if (!gradebookCore.isHalfPoint(grade) || weight <= 0 || items.some(item => item.final)) return;
+  if (!gradebookCore.isHalfPoint(grade)) {
+    showPlanGradeWarning($('plan-final'));
+    return;
+  }
+  if (weight <= 0 || items.some(item => item.final)) return;
   savePlan([...items, {name: '', grade, weight, final: true}]);
   ($('plan-apply').hidden ? $('plan-subject') : $('plan-apply')).focus();
 };
