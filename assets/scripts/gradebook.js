@@ -259,7 +259,9 @@ makeYearOne();
 
   function summarizeWeightedSubject(subject) {
     const workbookGrade = subject?.workbookFinal;
-    const hasWorkbookGrade = workbookGrade !== '' && workbookGrade != null && isHalfPoint(Number(workbookGrade));
+    const hasWorkbookGrade = workbookGrade !== '' && workbookGrade != null
+    && !(typeof workbookGrade === 'string' && workbookGrade.trim() === '')
+    && isHalfPoint(Number(workbookGrade));
     const assessments = hasWorkbookGrade ? [{weight: 100, grade: workbookGrade}] : subject?.assessments;
     if (!isValidSubjectInfo(subject) || !Array.isArray(assessments) || assessments.length === 0) {
       return {valid: false, complete: false, credits: 0, earnedGrade: 0, finalGrade: null,
@@ -280,8 +282,12 @@ makeYearOne();
     let invalidAssessments = false;
     for (const assessment of assessments) {
       const raw = assessment.grade;
-      if (raw === '' || raw === null || raw === undefined) continue;
-      const grade = Number(raw);
+      if (raw === null || raw === undefined || (typeof raw === 'string' && raw.trim() === '')) continue;
+      if (typeof raw !== 'number' && typeof raw !== 'string') {
+        invalidAssessments = true;
+        continue;
+      }
+      const grade = Number(typeof raw === 'string' ? raw.trim() : raw);
       if (!Number.isFinite(grade) || grade < 0 || grade > MAX_GRADE) {
         invalidAssessments = true;
         continue;
